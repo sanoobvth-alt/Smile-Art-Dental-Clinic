@@ -1,0 +1,6 @@
+{
+  "name": "Smile Art Dental Clinic",
+  "description": "Personalised dental care with modern technology, expert clinicians, interactive treatment exploration, and online appointment booking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
