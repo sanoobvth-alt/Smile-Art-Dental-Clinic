@@ -38,7 +38,6 @@ export default function App() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [policyModal, setPolicyModal] = useState<'privacy' | 'consent' | null>(null);
   const [scrollMetrics, setScrollMetrics] = useState({ position: 0, limit: 0 });
-  const [bookingVisible, setBookingVisible] = useState(false);
   const scrollbarDrag = useRef<{ pointerId: number; startY: number; startPosition: number } | null>(null);
 
   const [prefillTreatment, setPrefillTreatment] = useState(TREATMENTS[0].name);
@@ -234,17 +233,6 @@ export default function App() {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    const booking = document.getElementById('book-appointment');
-    if (!booking) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setBookingVisible(entry.isIntersecting),
-      { root: viewportRef.current, threshold: 0.08 }
-    );
-    observer.observe(booking);
-    return () => observer.disconnect();
-  }, []);
-
   const scrollToBooking = () => {
     const target = document.getElementById('book-appointment');
     if (target) {
@@ -357,9 +345,7 @@ export default function App() {
       <a
         href="#book-appointment"
         aria-label="Request an appointment on WhatsApp"
-        aria-hidden={bookingVisible}
-        tabIndex={bookingVisible ? -1 : 0}
-        className={`md:hidden fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-deep-teal text-white shadow-lg border border-soft-mint font-label text-[13px] font-semibold transition-[opacity,transform,visibility] duration-200 ${bookingVisible ? 'opacity-0 invisible translate-y-2 pointer-events-none' : 'opacity-100 visible translate-y-0'}`}
+        className="md:hidden fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-deep-teal text-white shadow-lg border border-soft-mint font-label text-[13px] font-semibold"
       >
         <MessageCircle className="w-4 h-4" aria-hidden="true" />
         <span>WhatsApp</span>

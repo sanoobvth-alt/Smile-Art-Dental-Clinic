@@ -1,31 +1,13 @@
-import { useState } from 'react';
 import {
   ArrowUpRight,
-  Check,
   Clock,
-  Copy,
   Mail,
   MapPin,
-  Navigation,
   Phone,
 } from 'lucide-react';
 import { CLINIC_INFO } from '../data/clinicData';
 
 export function ContactSection() {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopyAddress = async () => {
-    const full = `${CLINIC_INFO.address}, ${CLINIC_INFO.cityPostal}`;
-    try {
-      await navigator.clipboard.writeText(full);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
-    } catch {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
-    }
-  };
-
   const now = new Date();
   const day = now.getDay();
   const hour = now.getHours();
@@ -33,7 +15,7 @@ export function ContactSection() {
 
   return (
     <section id="contact" className="py-16 md:py-24 bg-warm-white">
-      <div className="max-w-7xl mx-auto px-6 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-stretch">
+      <div className="max-w-7xl mx-auto px-6 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start lg:items-stretch">
         <div className="lg:col-span-6 flex flex-col justify-between gap-8">
           <div className="flex flex-col gap-3">
             <span className="font-label text-[13px] font-semibold text-deep-teal tracking-[0.2px]">
@@ -114,92 +96,25 @@ export function ContactSection() {
         </div>
 
         {/* Clean Clinic Location Map Card */}
-        <div className="lg:col-span-6 rounded-[24px] bg-surface-container border border-outline-variant overflow-hidden flex flex-col justify-between min-h-80 relative">
-          {/* Subtle Architectural Map Illustration */}
-          <div className="relative flex-1 min-h-64 overflow-hidden">
-            <svg
-              viewBox="0 0 600 360"
-              className="w-full h-full object-cover"
-              preserveAspectRatio="xMidYMid slice"
-              aria-hidden="true"
-            >
-              <rect width="600" height="360" fill="#EBF4F2" />
-              {/* Park / Water accents */}
-              <path d="M0 280 Q140 250 260 310 T600 290 L600 360 L0 360 Z" fill="#DDF3EF" />
-              <rect x="40" y="36" width="120" height="80" rx="12" fill="#DDF3EF" />
-              <rect x="410" y="54" width="145" height="92" rx="12" fill="#DDF3EF" />
-              {/* Street grid */}
-              <g stroke="#FFFFFF" strokeWidth="10" strokeLinecap="round">
-                <line x1="0" y1="150" x2="600" y2="150" />
-                <line x1="0" y1="240" x2="600" y2="210" />
-                <line x1="190" y1="0" x2="210" y2="360" />
-                <line x1="360" y1="0" x2="340" y2="360" />
-              </g>
-              <g stroke="#D5E2E0" strokeWidth="4" strokeLinecap="round">
-                <line x1="0" y1="80" x2="600" y2="80" />
-                <line x1="90" y1="0" x2="90" y2="360" />
-                <line x1="490" y1="0" x2="490" y2="360" />
-              </g>
-              {/* Street Labels */}
-              <text x="230" y="140" fill="#516165" fontSize="11" fontWeight="600">
-                Harbourview Avenue
-              </text>
-              <text x="220" y="238" fill="#516165" fontSize="11" fontWeight="600">
-                Central Marina Way
-              </text>
-            </svg>
-
-            {/* Centered Clinic Pin */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="flex flex-col items-center">
-                <div className="px-3.5 py-1.5 rounded-full bg-surface-bright border border-outline-variant shadow-sm mb-2">
-                  <span className="font-label text-[12px] font-semibold text-dark-charcoal whitespace-nowrap">
-                    Smile Art Dental Clinic
-                  </span>
-                </div>
-                <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-deep-teal text-white shadow-md border-4 border-surface-bright">
-                  <MapPin className="w-5 h-5" aria-hidden="true" />
-                </span>
-              </div>
-            </div>
+        <div className="lg:col-span-6 rounded-[24px] bg-surface-container border border-outline-variant overflow-hidden flex flex-col relative">
+          <div className="relative z-10 flex-1 min-h-64 overflow-hidden rounded-[16px] m-5 mb-0 border border-outline-variant">
+            <iframe
+              title={`${CLINIC_INFO.name} location map`}
+              src="https://www.google.com/maps?q=11.123643302296072,76.11382702753781&z=16&output=embed"
+              className="block h-64 sm:h-72 md:h-full min-h-64 w-full border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
           </div>
-
-          <div className="bg-surface-bright border-t border-outline-variant p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="font-title text-[16px] font-semibold text-dark-charcoal">
-                Suite 200, Harbourview Avenue
-              </h3>
-              <p className="font-body text-[14px] text-on-surface-variant">
-                Basement visitor parking &amp; step-free lift access available.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleCopyAddress}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-low border border-outline-variant text-dark-charcoal hover:bg-soft-mint font-label text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-4 h-4 text-clinic-success" aria-hidden="true" />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4" aria-hidden="true" />
-                    <span>Copy Address</span>
-                  </>
-                )}
-              </button>
-              <a
-                href="#book-appointment"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-deep-teal text-white hover:bg-primary-hover font-label text-[13px] font-semibold transition-colors whitespace-nowrap"
-              >
-                <Navigation className="w-4 h-4" aria-hidden="true" />
-                <span>Book Visit</span>
-              </a>
-            </div>
-          </div>
+          <a
+            href="https://maps.app.goo.gl/Ux72XomLpbi9pG2G9"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="relative z-10 m-5 inline-flex self-start rounded-full bg-deep-teal px-4 py-2 font-label text-[14px] font-semibold text-white hover:bg-primary-hover transition-colors"
+          >
+            Get Directions
+          </a>
         </div>
       </div>
     </section>

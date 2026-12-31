@@ -97,27 +97,6 @@ export function Footer({ onOpenPolicy, onSelectTreatmentByName }: FooterProps) {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 md:px-10 pt-8">
-        <div className="overflow-hidden rounded-[16px] border border-outline-soft/40">
-          <iframe
-            title={`${CLINIC_INFO.name} location map`}
-            src={`https://www.google.com/maps?q=${encodeURIComponent(`${CLINIC_INFO.address}, ${CLINIC_INFO.cityPostal}`)}&output=embed`}
-            className="block h-64 sm:h-72 md:h-80 w-full border-0"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            allowFullScreen
-          />
-        </div>
-        <a
-          href="https://maps.app.goo.gl/Ux72XomLpbi9pG2G9"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-3 inline-flex font-label text-[14px] font-semibold text-soft-mint hover:text-white underline underline-offset-4 transition-colors"
-        >
-          Get Directions
-        </a>
-      </div>
-
       <div className="max-w-7xl mx-auto px-6 md:px-10 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
         <p className="font-label text-[12px] font-medium text-soft-mint">
           © 2026 {CLINIC_INFO.name}. All rights reserved.
