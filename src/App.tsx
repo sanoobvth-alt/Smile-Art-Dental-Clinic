@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { MessageCircle } from 'lucide-react';
 import Amber from 'amber-scroll';
 import transform from 'amber-scroll/transform';
@@ -17,7 +17,7 @@ import { WhyChooseSection } from './components/WhyChooseSection';
 import { DoctorsSection } from './components/DoctorsSection';
 import { GallerySection } from './components/GallerySection';
 import { TestimonialsSection } from './components/TestimonialsSection';
-import { BookingSection } from './components/BookingSection';
+import { AppointmentModal } from './components/AppointmentModal';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import {
@@ -37,6 +37,9 @@ export default function App() {
   const [selectedDoctorModal, setSelectedDoctorModal] = useState<Doctor | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [policyModal, setPolicyModal] = useState<'privacy' | 'consent' | null>(null);
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [bookingClosing, setBookingClosing] = useState(false);
+  const bookingTriggerRef = useRef<HTMLElement | null>(null);
   const [scrollMetrics, setScrollMetrics] = useState({ position: 0, limit: 0 });
   const scrollbarDrag = useRef<{ pointerId: number; startY: number; startPosition: number } | null>(null);
 
@@ -49,14 +52,28 @@ export default function App() {
     if (!viewport || !content) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mobileViewport = window.matchMedia('(max-width: 767px)');
     let instance: Amber | null = null;
-    const enableNativeFallback = () => {
-      viewport.classList.add('is-native-scroll');
-    };
-
-    if (reducedMotion.matches) {
-      enableNativeFallback();
-    } else {
+    let unsubscribeScroll: (() => void) | undefined;
+    let unsubscribeResize: (() => void) | undefined;
+    const useNativeScrolling = () => reducedMotion.matches || mobileViewport.matches;
+    const updateScroll = (state: { position: number; limit: number }) => setScrollMetrics({ position: state.position, limit: state.limit });
+    const syncScrollMode = () => {
+      unsubscribeScroll?.();
+      unsubscribeResize?.();
+      unsubscribeScroll = undefined;
+      unsubscribeResize = undefined;
+      if (instance) {
+        instance.destroy();
+        instance = null;
+      }
+      amberRef.current = null;
+      if (useNativeScrolling()) {
+        viewport.classList.add('is-native-scroll');
+        setScrollMetrics({ position: viewport.scrollTop, limit: Math.max(0, viewport.scrollHeight - viewport.clientHeight) });
+        return;
+      }
+      viewport.classList.remove('is-native-scroll');
       try {
         instance = new Amber({
           wrapper: viewport,
@@ -72,9 +89,8 @@ export default function App() {
           scrollChain: true,
         });
         amberRef.current = instance;
-        const updateScroll = (state: { position: number; limit: number }) => setScrollMetrics({ position: state.position, limit: state.limit });
-        instance.on('scroll', updateScroll);
-        instance.on('resize', updateScroll);
+        unsubscribeScroll = instance.on('scroll', updateScroll);
+        unsubscribeResize = instance.on('resize', updateScroll);
         updateScroll(instance.state);
         const hashTarget = window.location.hash.slice(1);
         if (hashTarget) {
@@ -85,43 +101,18 @@ export default function App() {
         }
       } catch (error) {
         console.error('Amber Scroll could not initialise; using native scrolling.', error);
-        enableNativeFallback();
-      }
-    }
-
-    const onMotionPreferenceChange = (event: MediaQueryListEvent) => {
-      // Recreate only when the preference changes so Amber never overrides reduced motion.
-      if (event.matches) {
-        instance?.destroy();
-        instance = null;
-        amberRef.current = null;
-        enableNativeFallback();
-      } else {
-        viewport.classList.remove('is-native-scroll');
-        instance = new Amber({
-          wrapper: viewport,
-          content,
-          renderer: transform,
-          plugins: [parallax],
-          anchors: false,
-          orientation: 'vertical',
-          damping: 0.16,
-          wheelMultiplier: 0.75,
-          snap: false,
-          infinite: false,
-          scrollChain: true,
-        });
-        amberRef.current = instance;
-        const updateScroll = (state: { position: number; limit: number }) => setScrollMetrics({ position: state.position, limit: state.limit });
-        instance.on('scroll', updateScroll);
-        instance.on('resize', updateScroll);
-        updateScroll(instance.state);
+        viewport.classList.add('is-native-scroll');
       }
     };
-    reducedMotion.addEventListener('change', onMotionPreferenceChange);
+    syncScrollMode();
+    reducedMotion.addEventListener('change', syncScrollMode);
+    mobileViewport.addEventListener('change', syncScrollMode);
 
     return () => {
-      reducedMotion.removeEventListener('change', onMotionPreferenceChange);
+      reducedMotion.removeEventListener('change', syncScrollMode);
+      mobileViewport.removeEventListener('change', syncScrollMode);
+      unsubscribeScroll?.();
+      unsubscribeResize?.();
       instance?.destroy();
       amberRef.current = null;
     };
@@ -183,11 +174,12 @@ export default function App() {
   const handleScrollbarPointerUp = () => { scrollbarDrag.current = null; };
 
   useEffect(() => {
+    const viewport = viewportRef.current;
     const content = contentRef.current;
-    if (!content) return;
+    if (!viewport || !content) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const revealTargets = content.querySelectorAll<HTMLElement>(
-      'main h1, main h2, main section > div > p'
+      'main h1, main h2, main section > div > p, main section > div > div > p'
     );
     const observer = new IntersectionObserver(
       (entries) => {
@@ -198,12 +190,14 @@ export default function App() {
           }
         });
       },
-      { root: viewportRef.current, threshold: 0.12, rootMargin: '0px 0px -5% 0px' }
+      // The viewport is the actual scroller in both modes: Amber's wrapper on desktop,
+      // native overflow scrolling on mobile. Expand its lower edge to begin reveals early.
+      { root: viewport, threshold: 0, rootMargin: '0px 0px 14% 0px' }
     );
 
     revealTargets.forEach((element, index) => {
       element.classList.add('motion-reveal');
-      element.style.setProperty('--reveal-delay', `${Math.min(index % 3, 2) * 55}ms`);
+      element.style.setProperty('--reveal-delay', `${Math.min(index % 4, 3) * 110}ms`);
       if (reducedMotion) element.classList.add('is-visible');
       else observer.observe(element);
     });
@@ -233,19 +227,41 @@ export default function App() {
     return () => observer.disconnect();
   }, []);
 
-  const scrollToBooking = () => {
-    const target = document.getElementById('book-appointment');
-    if (target) {
-      if (amberRef.current) amberRef.current.scrollTo(target, { offset: -12 });
-      else target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+  const scrollToBooking = (event?: MouseEvent<HTMLElement>) => {
+    if (bookingClosing) return;
+    bookingTriggerRef.current = (event?.currentTarget as HTMLElement) ?? document.activeElement as HTMLElement;
+    setBookingClosing(false);
+    setBookingOpen(true);
   };
+
+  const closeBooking = useCallback(() => setBookingClosing(true), []);
+  const finishBookingClose = useCallback(() => {
+    setBookingOpen(false);
+    setBookingClosing(false);
+    bookingTriggerRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!bookingOpen) return;
+    const viewport = viewportRef.current;
+    amberRef.current?.stop();
+    viewport?.classList.add('modal-open');
+    return () => {
+      viewport?.classList.remove('modal-open');
+      amberRef.current?.start();
+    };
+  }, [bookingOpen]);
 
   const handleInternalNavigation = (event: MouseEvent<HTMLDivElement>) => {
     const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
     if (!link) return;
     const selector = link.getAttribute('href');
     if (!selector || selector === '#') return;
+    if (selector === '#book-appointment') {
+      event.preventDefault();
+      scrollToBooking();
+      return;
+    }
     const target = document.getElementById(decodeURIComponent(selector.slice(1)));
     if (!target) return;
     event.preventDefault();
@@ -257,13 +273,13 @@ export default function App() {
   const handleBookTreatment = (treatmentName: string) => {
     setPrefillTreatment(treatmentName);
     setSelectedTreatmentModal(null);
-    window.setTimeout(scrollToBooking, 60);
+    scrollToBooking();
   };
 
   const handleBookDoctor = (doctorOption: string) => {
     setPrefillDoctor(doctorOption);
     setSelectedDoctorModal(null);
-    window.setTimeout(scrollToBooking, 60);
+    scrollToBooking();
   };
 
   const handleSelectTreatmentByName = (name: string) => {
@@ -329,10 +345,6 @@ export default function App() {
         <DoctorsSection onSelectDoctor={setSelectedDoctorModal} />
         <GallerySection onOpenLightbox={setLightboxIndex} />
         <TestimonialsSection />
-        <BookingSection
-          selectedTreatment={prefillTreatment}
-          selectedDoctor={prefillDoctor}
-        />
         <ContactSection />
       <Footer
         onOpenPolicy={setPolicyModal}
@@ -368,6 +380,14 @@ export default function App() {
         onChangeIndex={setLightboxIndex}
       />
       <PolicyModal policy={policyModal} onClose={() => setPolicyModal(null)} />
+      <AppointmentModal
+        open={bookingOpen}
+        closing={bookingClosing}
+        treatment={prefillTreatment}
+        doctor={prefillDoctor}
+        onClose={closeBooking}
+        onExited={finishBookingClose}
+      />
     </div>
   );
 }

@@ -79,8 +79,8 @@ export function BookingSection({
   };
 
   return (
-    <section id="book-appointment" className="py-16 md:py-24 bg-deep-teal text-white">
-      <div className="max-w-7xl mx-auto px-6 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+    <section className="w-full bg-deep-teal text-white">
+      <div className="booking-layout max-w-7xl mx-auto px-6 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
         <div className="lg:col-span-5 flex flex-col gap-6">
           <span className="font-label text-[13px] font-semibold text-soft-mint tracking-[0.2px]">
             Online Scheduling
@@ -109,7 +109,7 @@ export function BookingSection({
 
         </div>
 
-        <div className="lg:col-span-7 bg-surface-bright text-dark-charcoal rounded-[24px] p-6 md:p-8 border border-outline-variant shadow-sm">
+        <div className="booking-form-panel lg:col-span-7 bg-surface-bright text-dark-charcoal rounded-[24px] p-6 pt-16 md:p-8 md:pt-16 border border-outline-variant shadow-sm">
           <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <label className="flex flex-col gap-1.5">
               <span className="font-label text-[13px] font-semibold text-dark-charcoal">
